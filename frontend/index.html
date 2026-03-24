@@ -1,0 +1,145 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>GitMindMap - Visualize Your Code Journey!</title>
+    <link href="https://unpkg.com/tailwindcss@^2/dist/tailwind.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/animate.css/4.1.1/animate.min.css">
+    <style>
+        .achievement-popup { animation: bounceIn 0.6s; }
+        .node-pulse { animation: pulse 2s infinite; }
+        .confetti-burst { z-index: 9999; position: fixed; }
+    </style>
+</head>
+<body class="bg-gray-900 text-white">
+    <div id="app" class="min-h-screen">
+        <!-- Social Share Bar -->
+        <div class="fixed top-4 right-4 flex space-x-3 z-50">
+            <button onclick="shareAchievement()" class="bg-blue-500 hover:bg-blue-600 px-4 py-2 rounded-lg flex items-center">
+                <svg class="w-5 h-5 mr-2" fill="currentColor" viewBox="0 0 20 20"><path d="M15 8a3 3 0 10-2.977-2.63l-4.94 2.47a3 3 0 100 4.319l4.94 2.47a3 3 0 10.895-1.789l-4.94-2.47a3.027 3.027 0 000-.74l4.94-2.47C13.456 7.68 14.19 8 15 8z"/></svg>
+                Share Achievement
+            </button>
+        </div>
+
+        <!-- Gamification Progress Bar -->
+        <div class="fixed top-0 left-0 w-full h-2 bg-gray-700">
+            <div id="progress-bar" class="h-full bg-green-400 transition-all duration-500" style="width: 0%"></div>
+        </div>
+
+        <!-- Achievement Showcase -->
+        <div class="fixed left-4 top-4 max-w-sm">
+            <div id="achievements" class="space-y-2">
+                <!-- Achievements populate here -->
+            </div>
+        </div>
+
+        <!-- Main Content -->
+        <div class="container mx-auto px-4 py-16">
+            <h1 class="text-5xl font-bold text-center mb-8 animate__animated animate__fadeIn">GitMindMap</h1>
+            <div class="max-w-xl mx-auto bg-gray-800 rounded-lg p-6 shadow-xl">
+                <input type="text" id="repo-input" placeholder="Enter GitHub Repository URL" class="w-full bg-gray-700 rounded px-4 py-2 mb-4">
+                <button onclick="analyzeRepo()" class="w-full bg-green-500 hover:bg-green-600 py-2 rounded-lg transition-colors duration-200">
+                    Visualize Repository
+                </button>
+            </div>
+
+            <!-- Interactive Mindmap Container -->
+            <div id="mindmap" class="mt-8 relative min-h-[600px]"></div>
+        </div>
+
+        <!-- Achievement Notification Template -->
+        <template id="achievement-template">
+            <div class="achievement-popup fixed bottom-4 right-4 bg-gray-800 rounded-lg p-4 shadow-xl flex items-center space-x-4">
+                <div class="achievement-icon w-12 h-12 rounded-full bg-yellow-400 flex items-center justify-center">
+                    <svg class="w-8 h-8 text-gray-900" fill="currentColor" viewBox="0 0 20 20">
+                        <path d="M9.049 2.927c.3-.921 1.603-.921 1.902 0l1.07 3.292a1 1 0 00.95.69h3.462c.969 0 1.371 1.24.588 1.81l-2.8 2.034a1 1 0 00-.364 1.118l1.07 3.292c.3.921-.755 1.688-1.54 1.118l-2.8-2.034a1 1 0 00-1.175 0l-2.8 2.034c-.784.57-1.838-.197-1.539-1.118l1.07-3.292a1 1 0 00-.364-1.118L2.98 8.72c-.783-.57-.38-1.81.588-1.81h3.461a1 1 0 00.951-.69l1.07-3.292z"/>
+                    </svg>
+                </div>
+                <div>
+                    <h3 class="font-bold">Achievement Unlocked!</h3>
+                    <p class="text-sm text-gray-400">{{achievement_text}}</p>
+                </div>
+            </div>
+        </template>
+    </div>
+
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/d3/7.0.0/d3.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.4.0/dist/confetti.browser.min.js"></script>
+    <script>
+        let userScore = 0;
+        const achievements = [
+            { id: 'first_repo', text: 'First Repository Analyzed! 🎉', score: 100 },
+            { id: 'complex_repo', text: 'Complex Project Master 🧠', score: 250 },
+            { id: 'social_butterfly', text: 'Social Butterfly - Shared 3 Times! 🦋', score: 150 }
+        ];
+
+        function analyzeRepo() {
+            // Simulate loading with progress bar
+            animateProgress();
+            // Your existing repo analysis code here
+            
+            // Trigger achievement
+            unlockAchievement('first_repo');
+        }
+
+        function animateProgress() {
+            const bar = document.getElementById('progress-bar');
+            let width = 0;
+            const interval = setInterval(() => {
+                if (width >= 100) {
+                    clearInterval(interval);
+                } else {
+                    width++;
+                    bar.style.width = width + '%';
+                }
+            }, 20);
+        }
+
+        function unlockAchievement(achievementId) {
+            const achievement = achievements.find(a => a.id === achievementId);
+            if (!achievement) return;
+
+            // Show popup
+            const template = document.getElementById('achievement-template').content.cloneNode(true);
+            template.querySelector('p').textContent = achievement.text;
+            document.body.appendChild(template);
+
+            // Trigger confetti
+            confetti({
+                particleCount: 100,
+                spread: 70,
+                origin: { y: 0.6 }
+            });
+
+            // Update score
+            userScore += achievement.score;
+            updateScore();
+
+            // Remove popup after 3 seconds
+            setTimeout(() => {
+                document.querySelector('.achievement-popup').remove();
+            }, 3000);
+        }
+
+        function shareAchievement() {
+            const shareData = {
+                title: 'Check out my Git visualization!',
+                text: `I just scored ${userScore} points on GitMindMap! Can you beat my score?`,
+                url: window.location.href
+            };
+
+            if (navigator.share) {
+                navigator.share(shareData)
+                    .then(() => unlockAchievement('social_butterfly'))
+                    .catch(console.error);
+            }
+        }
+
+        function updateScore() {
+            // Update UI with new score
+            // Add level-up animations if needed
+        }
+    </script>
+</body>
+</html>
